@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gerador de Proposta de Carteira</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+  :root{
+    --bg: #F2F4F2;
+    --card: #FFFFFF;
+    --ink: #16281F;
+    --ink-soft: #5C6B62;
+    --accent: #1B5E42;
+    --accent-soft: #E4EEE7;
+    --line: #E1E6E1;
+    --green: #1B5E42;
+    --green-soft: #E4EEE7;
+    --red: #A6402E;
+    --red-soft: #F3E4DF;
+    --amber: #A9752F;
+    --mono: 'IBM Plex Mono', monospace;
+    --serif: 'Fraunces', serif;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  *{ box-sizing: border-box; }
+  body{
+    margin:0; min-height:100vh; background: var(--bg); color: var(--ink);
+    font-family: var(--sans); padding: 40px 16px 80px;
+  }
+  .wrap{ max-width: 1180px; margin: 0 auto; }
+
+  h1{ font-family: var(--serif); font-weight:600; font-size:30px; margin:0 0 22px; letter-spacing:-0.01em; }
+
+  .card{
+    background: var(--card); border:1px solid var(--line); border-radius:14px; padding:26px;
+    box-shadow: 0 1px 2px rgba(22,40,58,0.04); margin-bottom:22px;
+  }
+  .card h2{ font-family: var(--serif); font-weight:600; font-size:16.5px; margin:0 0 4px; }
+  .card .desc{ color: var(--ink-soft); font-size:12.5px; margin-bottom:16px; }
+
+  label{ display:block; font-size:11.5px; color: var(--ink-soft); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.03em; }
+  input[type="text"], input[type="number"], input[type="date"], select{
+    width:100%; border:1px solid var(--line); background:#FBFBFA; color: var(--ink); border-radius:8px;
+    padding:9px 11px; font-size:13.5px; font-family: var(--sans); outline:none; transition:border-color .15s;
+  }
+  input:focus, select:focus{ border-color: var(--accent); }
+  select{ appearance:none; -webkit-appearance:none; cursor:pointer;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%235C6B62'/></svg>");
+    background-repeat:no-repeat; background-position:right 12px center;
+  }
+
+  /* Header row: nome / cliente / perfil / premissas */
+  .header-grid{ display:grid; grid-template-columns: 1fr 1fr 0.8fr 1.3fr; gap:16px; margin-bottom:20px; }
+  @media (max-width: 950px){ .header-grid{ grid-template-columns: 1fr 1fr; } }
+  .premissas-box{
+    background: var(--green-soft); border:1px solid #CFE0D6; border-radius:10px; padding:12px 14px;
+  }
+  .premissas-box .ptitle{ font-size:10px; text-transform:uppercase; letter-spacing:0.06em; color: var(--accent); font-weight:600; margin-bottom:8px; }
+  .premissas-box .prow{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .premissas-box input{ background:#fff; }
+
+  /* Stat badges */
+  .stats-row{ display:grid; grid-template-columns: repeat(4, 1fr); gap:16px; margin-bottom:22px; }
+  @media (max-width: 900px){ .stats-row{ grid-template-columns: 1fr 1fr; } }
+  .stat-card{ background: var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; box-shadow: 0 1px 2px rgba(22,40,58,0.04); }
+  .stat-label{ font-family: var(--mono); font-size:10.5px; text-transform:uppercase; letter-spacing:0.05em; color: var(--ink-soft); margin-bottom:6px; }
+  .stat-value{ font-family: var(--serif); font-weight:600; font-size:22px; }
+  .stat-value.green{ color: var(--green); }
+
+  /* Two column layout: add-form + allocations */
+  .split-grid{ display:grid; grid-template-columns: 1.4fr 1fr; gap:22px; align-items:start; }
+  @media (max-width: 950px){ .split-grid{ grid-template-columns: 1fr; } }
+
+  .add-form{ display:grid; grid-template-columns: 1fr 1fr; gap:14px; }
+  .add-form .full{ grid-column: 1 / -1; }
+  .btn{
+    background: var(--accent); color:#fff; border:none; padding:11px 18px; border-radius:8px;
+    font-size:13.5px; font-weight:600; cursor:pointer; transition: background .15s; white-space:nowrap;
+  }
+  .btn:hover{ background:#154A35; }
+  .btn.secondary{ background:transparent; border:1px solid var(--line); color: var(--ink-soft); }
+  .btn.secondary:hover{ border-color: var(--accent); color: var(--accent); background:transparent; }
+  .btn.full{ width:100%; margin-top:6px; }
+  .check-row{ display:flex; align-items:center; gap:7px; margin-top:8px; }
+  .check-row input{ width:auto; accent-color: var(--accent); }
+  .check-row label{ margin:0; font-size:12px; color: var(--ink); text-transform:none; }
+
+  /* Allocation bars */
+  .alloc-block{ margin-bottom:22px; }
+  .alloc-block:last-child{ margin-bottom:0; }
+  .alloc-row{ margin-bottom:10px; }
+  .alloc-row-top{ display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:5px; }
+  .alloc-row-top .name{ color: var(--ink); }
+  .alloc-row-top .pct{ font-family: var(--mono); color: var(--ink-soft); }
+  .alloc-track{ height:8px; background: var(--accent-soft); border-radius:100px; overflow:hidden; }
+  .alloc-fill{ height:100%; background: var(--accent); border-radius:100px; }
+  .empty-hint{ color: var(--ink-soft); font-size:12.5px; }
+
+  /* Table */
+  .table-wrap{ overflow-x:auto; }
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  th{
+    text-align:right; font-family: var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:0.04em;
+    color: var(--ink-soft); font-weight:500; padding:8px 6px; border-bottom:2px solid var(--line); white-space:nowrap;
+  }
+  th:first-child, td:first-child{ text-align:left; }
+  td{ text-align:right; padding:10px 6px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  tr:last-child td{ border-bottom:none; }
+  .ativo-nome{ font-weight:600; }
+  .ativo-sub{ display:block; font-size:11px; color: var(--ink-soft); font-weight:400; margin-top:2px; }
+  .remove-btn{ font-size:11px; color: var(--red); background:none; border:none; cursor:pointer; text-decoration:underline; }
+  .empty-state{ text-align:center; color: var(--ink-soft); font-size:13px; padding:20px; }
+
+  /* Projection chart */
+  .horizon-tabs{ display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap; }
+  .horizon-tab{
+    background: var(--card); border:1px solid var(--line); color: var(--ink-soft); padding:7px 16px;
+    border-radius:100px; font-size:12.5px; font-weight:600; cursor:pointer; transition: all .15s;
+  }
+  .horizon-tab.active{ background: var(--accent); border-color: var(--accent); color:#fff; }
+  .chart-legend{ display:flex; gap:20px; font-size:12px; margin-top:10px; }
+  .chart-legend .dot{ display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; }
+  .chart-note{ font-size:11px; color: var(--ink-soft); margin-top:10px; line-height:1.5; }
+
+  /* Financial summary card */
+  .kv{ display:flex; justify-content:space-between; align-items:baseline; padding:7px 0; font-size:13.5px; border-bottom:1px solid var(--line); }
+  .kv:last-child{ border-bottom:none; }
+  .kv .k{ color: var(--ink-soft); }
+  .kv .v{ font-family: var(--mono); font-weight:600; }
+  .kv.total .v{ font-size:16px; color: var(--green); }
+
+  .foot-note{ font-size:11px; color: var(--ink-soft); line-height:1.6; margin-top:6px; }
+
+  .proposta-row{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .proposta-row select{
+    width:auto; min-width:220px; font-weight:600; padding:9px 12px;
+  }
+  .btn-ghost{
+    background:transparent; border:1px solid var(--line); color: var(--ink-soft);
+    padding:8px 14px; border-radius:8px; font-size:12.5px; font-weight:600; cursor:pointer;
+    font-family: var(--sans); transition: border-color .15s, color .15s;
+  }
+  .btn-ghost:hover{ border-color: var(--accent); color: var(--accent); }
+  .btn-ghost.danger:hover{ border-color: var(--red); color: var(--red); }
+  .save-indicator{ font-size:11.5px; color: var(--ink-soft); font-family: var(--mono); margin-left:auto; }
+  .save-indicator.ok{ color: var(--green); }
+
+  @media print{
+    body{ background:#fff; padding:0; }
+    .card.inputs-panel, .btn:not(.print-keep){ display:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Gerador de Proposta de Carteira</h1>
+
+  <!-- PROPOSTAS SALVAS -->
+  <div class="card">
+    <h2>Propostas salvas</h2>
+    <div class="desc">Cada proposta guarda seus próprios ativos, premissas e cliente, separadamente.</div>
+    <div class="proposta-row">
+      <select id="select-proposta"></select>
+      <button class="btn-ghost" id="btn-nova-proposta">+ Nova proposta</button>
+      <button class="btn-ghost" id="btn-duplicar-proposta">Duplicar</button>
+      <button class="btn-ghost danger" id="btn-excluir-proposta">Excluir</button>
+      <span class="save-indicator" id="save-indicator"></span>
+    </div>
+  </div>
+
+  <!-- CABEÇALHO DA PROPOSTA -->
+  <div class="card inputs-panel">
+    <div class="header-grid">
+      <div>
+        <label>Nome da proposta</label>
+        <input type="text" id="nomeProposta" value="Nova Proposta">
+      </div>
+      <div>
+        <label>Cliente / Prospect</label>
+        <input type="text" id="clientName" placeholder="Nome do cliente">
+      </div>
+      <div>
+        <label>Perfil da carteira</label>
+        <select id="perfilCarteira">
+          <option>Conservador</option>
+          <option selected>Moderado</option>
+          <option>Arrojado</option>
+        </select>
+      </div>
+      <div class="premissas-box">
+        <div class="ptitle">Premissas (% a.a.)</div>
+        <div class="prow">
+          <div>
+            <label style="margin-bottom:4px;">CDI projetado</label>
+            <input type="number" id="cdiAssumido" value="14.65" step="0.01">
+          </div>
+          <div>
+            <label style="margin-bottom:4px;">IPCA projetado</label>
+            <input type="number" id="ipcaAssumido" value="4.50" step="0.01">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Volume total</div>
+      <div class="stat-value" id="statVolume">R$ 0,00</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Rent. média ponderada</div>
+      <div class="stat-value green" id="statRent">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Perfil</div>
+      <div class="stat-value" id="statPerfil">Moderado</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Renda mensal est.</div>
+      <div class="stat-value" id="statRendaMensal">R$ 0,00</div>
+    </div>
+  </div>
+
+  <div class="split-grid">
+    <!-- ADICIONAR ATIVO -->
+    <div class="card inputs-panel">
+      <h2>Adicionar Ativo à Proposta</h2>
+      <div class="desc">Preencha os campos do ativo e clique em Adicionar.</div>
+      <div class="add-form">
+        <div>
+          <label>Nome do ativo</label>
+          <input type="text" id="in-nome" placeholder="Ex: CDB Banco X">
+        </div>
+        <div>
+          <label>Tipo / Classe</label>
+          <select id="in-classe">
+            <option>Renda Fixa</option>
+            <option>Renda Variável</option>
+            <option>Fundos</option>
+            <option>Previdência</option>
+            <option>Multimercado</option>
+          </select>
+        </div>
+        <div>
+          <label>Emissor</label>
+          <input type="text" id="in-emissor" placeholder="Ex: Itaú">
+        </div>
+        <div>
+          <label>Estratégia</label>
+          <select id="in-tipo">
+            <option value="pre">Prefixado</option>
+            <option value="cdi">Pós-fixado (% do CDI)</option>
+            <option value="ipca">IPCA+</option>
+          </select>
+        </div>
+        <div>
+          <label id="label-taxa">% do CDI</label>
+          <input type="number" id="in-taxa" placeholder="Ex: 110" step="0.01">
+        </div>
+        <div>
+          <label>Fluxo de juros</label>
+          <select id="in-fluxo">
+            <option>Vencimento</option>
+            <option>Mensal</option>
+            <option>Semestral</option>
+          </select>
+        </div>
+        <div>
+          <label>Vencimento</label>
+          <input type="date" id="in-vencimento">
+        </div>
+        <div>
+          <label>Valor sugerido (R$)</label>
+          <input type="number" id="in-valor" placeholder="Ex: 50000" step="100">
+        </div>
+        <div class="full">
+          <div class="check-row">
+            <input type="checkbox" id="in-isento">
+            <label for="in-isento">Isento de IR (LCI/LCA/CRI/CRA/deb. incentivada)</label>
+          </div>
+        </div>
+        <button class="btn full" id="btn-add" style="grid-column:1/-1;">Adicionar</button>
+      </div>
+    </div>
+
+    <!-- ALOCAÇÕES -->
+    <div>
+      <div class="card">
+        <h2>Alocação por Classe</h2>
+        <div class="alloc-block" id="allocClasse"><div class="empty-hint">Adicione ativos para ver a alocação.</div></div>
+      </div>
+      <div class="card">
+        <h2>Alocação por Estratégia</h2>
+        <div class="alloc-block" id="allocEstrategia"><div class="empty-hint">Adicione ativos para ver a alocação.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ATIVOS DA PROPOSTA -->
+  <div class="card">
+    <h2>Ativos da Proposta</h2>
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Ativo</th>
+          <th>Classe</th>
+          <th>Estratégia</th>
+          <th>Taxa</th>
+          <th>Rent. est. a.a.</th>
+          <th>Valor</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    </div>
+    <div class="empty-state" id="empty-state">Nenhum ativo adicionado ainda.</div>
+  </div>
+
+  <!-- PROJEÇÃO -->
+  <div class="card">
+    <h2>Projeção de Rentabilidade</h2>
+    <div class="horizon-tabs" id="horizonTabs">
+      <button class="horizon-tab" data-anos="1">1 Ano</button>
+      <button class="horizon-tab" data-anos="2">2 Anos</button>
+      <button class="horizon-tab" data-anos="3">3 Anos</button>
+      <button class="horizon-tab" data-anos="4">4 Anos</button>
+      <button class="horizon-tab active" data-anos="5">5 Anos</button>
+    </div>
+    <div id="chartWrap"></div>
+    <div class="chart-legend">
+      <span><span class="dot" style="background:var(--green)"></span>Carteira Sugerida</span>
+      <span><span class="dot" style="background:var(--amber)"></span>CDI Projetado</span>
+    </div>
+    <div class="chart-note">Projeção simplificada com juros compostos mensais, com base nas taxas informadas e nas premissas de CDI/IPCA acima. Não considera Imposto de Renda, custódia, nem variação futura das premissas.</div>
+  </div>
+
+  <!-- RESUMO FINANCEIRO -->
+  <div class="card">
+    <h2>Resumo Financeiro — <span id="resumoHorizonte">5 anos</span></h2>
+    <div class="kv"><span class="k">Valor total investido</span><span class="v" id="kvInvestido">R$ 0,00</span></div>
+    <div class="kv"><span class="k">Valor bruto projetado</span><span class="v" id="kvBruto">R$ 0,00</span></div>
+    <div class="kv"><span class="k">IR total estimado</span><span class="v" id="kvIR">R$ 0,00</span></div>
+    <div class="kv total"><span class="k">Valor líquido projetado</span><span class="v" id="kvLiquido">R$ 0,00</span></div>
+    <div class="kv"><span class="k">Rendimento estimado do mês (bruto)</span><span class="v" id="kvRendaMes">R$ 0,00</span></div>
+    <div class="kv"><span class="k">Rendimento estimado do ano (bruto)</span><span class="v" id="kvRendaAno">R$ 0,00</span></div>
+    <div class="foot-note">IR calculado pela tabela regressiva de renda fixa (15% a 22,5%, conforme o prazo em dias corridos, mês = 30 dias). Ativos marcados como isentos não sofrem retenção. Fluxo de juros e vencimento informados por ativo são apenas referenciais — a simulação assume capitalização composta contínua até o horizonte selecionado acima, independente da data de vencimento individual de cada título.</div>
+  </div>
+
+  <button class="btn secondary full print-keep" onclick="window.print()">Imprimir / salvar em PDF</button>
+</div>
+
+<script>
+const fmtBRL = v => v.toLocaleString('pt-BR', {style:'currency', currency:'BRL', maximumFractionDigits:2});
+const fmtPct = v => (v*100).toLocaleString('pt-BR', {maximumFractionDigits:2}) + '%';
+
+const PROPOSTAS_KEY = 'propostas_carteira_v1';
+const ACTIVE_KEY = 'proposta_ativa_id';
+
+function uid(){ return 'pr_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+function proposalPadrao(nome){
+  return {
+    nomeProposta: nome || 'Nova Proposta',
+    clientName: '',
+    perfil: 'Moderado',
+    cdiAssumido: 14.65,
+    ipcaAssumido: 4.50,
+    horizonteAnos: 5,
+    ativos: []
+  };
+}
+
+function carregarPropostas(){
+  let propostas = JSON.parse(localStorage.getItem(PROPOSTAS_KEY) || 'null');
+  if(!propostas){
+    const id = uid();
+    propostas = {};
+    propostas[id] = proposalPadrao('Nova Proposta');
+    localStorage.setItem(PROPOSTAS_KEY, JSON.stringify(propostas));
+    localStorage.setItem(ACTIVE_KEY, id);
+  }
+  return propostas;
+}
+
+let propostas = carregarPropostas();
+let activeId = localStorage.getItem(ACTIVE_KEY);
+if(!activeId || !propostas[activeId]){
+  activeId = Object.keys(propostas)[0];
+  localStorage.setItem(ACTIVE_KEY, activeId);
+}
+
+let carteira = propostas[activeId].ativos;
+let horizonteAnos = propostas[activeId].horizonteAnos || 5;
+
+function salvarPropostas(){
+  propostas[activeId].ativos = carteira;
+  propostas[activeId].horizonteAnos = horizonteAnos;
+  localStorage.setItem(PROPOSTAS_KEY, JSON.stringify(propostas));
+  renderSeletorPropostas();
+  const ind = document.getElementById('save-indicator');
+  ind.textContent = 'Salvo em ' + new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+  ind.classList.add('ok');
+}
+
+const selectProposta = document.getElementById('select-proposta');
+
+function renderSeletorPropostas(){
+  selectProposta.innerHTML = '';
+  Object.entries(propostas).forEach(([id, p]) => {
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = p.nomeProposta + (p.clientName ? ' — ' + p.clientName : '') + ' (' + p.ativos.length + ' ativo' + (p.ativos.length === 1 ? '' : 's') + ')';
+    if(id === activeId) opt.selected = true;
+    selectProposta.appendChild(opt);
+  });
+}
+
+function carregarCamposDaProposta(){
+  const p = propostas[activeId];
+  document.getElementById('nomeProposta').value = p.nomeProposta;
+  document.getElementById('clientName').value = p.clientName;
+  document.getElementById('perfilCarteira').value = p.perfil;
+  document.getElementById('cdiAssumido').value = p.cdiAssumido;
+  document.getElementById('ipcaAssumido').value = p.ipcaAssumido;
+  horizonteAnos = p.horizonteAnos || 5;
+  carteira = p.ativos;
+  document.querySelectorAll('.horizon-tab').forEach(t => {
+    t.classList.toggle('active', parseInt(t.dataset.anos) === horizonteAnos);
+  });
+}
+
+selectProposta.addEventListener('change', () => {
+  activeId = selectProposta.value;
+  localStorage.setItem(ACTIVE_KEY, activeId);
+  carregarCamposDaProposta();
+  render();
+});
+
+document.getElementById('btn-nova-proposta').addEventListener('click', () => {
+  const nome = prompt('Nome da nova proposta:', 'Nova Proposta');
+  if(!nome || !nome.trim()) return;
+  const id = uid();
+  propostas[id] = proposalPadrao(nome.trim());
+  localStorage.setItem(PROPOSTAS_KEY, JSON.stringify(propostas));
+  activeId = id;
+  localStorage.setItem(ACTIVE_KEY, activeId);
+  carregarCamposDaProposta();
+  renderSeletorPropostas();
+  render();
+});
+
+document.getElementById('btn-duplicar-proposta').addEventListener('click', () => {
+  const atual = propostas[activeId];
+  const nome = prompt('Nome da cópia:', atual.nomeProposta + ' (cópia)');
+  if(!nome || !nome.trim()) return;
+  const id = uid();
+  propostas[id] = JSON.parse(JSON.stringify(atual));
+  propostas[id].nomeProposta = nome.trim();
+  localStorage.setItem(PROPOSTAS_KEY, JSON.stringify(propostas));
+  activeId = id;
+  localStorage.setItem(ACTIVE_KEY, activeId);
+  carregarCamposDaProposta();
+  renderSeletorPropostas();
+  render();
+});
+
+document.getElementById('btn-excluir-proposta').addEventListener('click', () => {
+  const ids = Object.keys(propostas);
+  if(ids.length <= 1){ alert('Você precisa manter ao menos uma proposta.'); return; }
+  const atual = propostas[activeId];
+  if(!confirm('Excluir a proposta "' + atual.nomeProposta + '"? Essa ação não pode ser desfeita.')) return;
+  delete propostas[activeId];
+  localStorage.setItem(PROPOSTAS_KEY, JSON.stringify(propostas));
+  activeId = Object.keys(propostas)[0];
+  localStorage.setItem(ACTIVE_KEY, activeId);
+  carregarCamposDaProposta();
+  renderSeletorPropostas();
+  render();
+});
+
+function irAliquota(dias){
+  if(dias <= 180) return 0.225;
+  if(dias <= 360) return 0.20;
+  if(dias <= 720) return 0.175;
+  return 0.15;
+}
+
+const tipoSelect = document.getElementById('in-tipo');
+const labelTaxa = document.getElementById('label-taxa');
+tipoSelect.addEventListener('change', () => {
+  if(tipoSelect.value === 'pre') labelTaxa.textContent = 'Taxa (% a.a.)';
+  if(tipoSelect.value === 'cdi') labelTaxa.textContent = '% do CDI';
+  if(tipoSelect.value === 'ipca') labelTaxa.textContent = 'Spread sobre IPCA (% a.a.)';
+});
+
+function taxaEquivalente(ativo, cdiAssumido, ipcaAssumido){
+  if(ativo.tipo === 'pre') return ativo.taxaInput / 100;
+  if(ativo.tipo === 'cdi') return (cdiAssumido/100) * (ativo.taxaInput/100);
+  if(ativo.tipo === 'ipca') return (1 + ipcaAssumido/100) * (1 + ativo.taxaInput/100) - 1;
+  return 0;
+}
+
+function estrategiaLabel(tipo, taxaInput){
+  if(tipo === 'pre') return 'Prefixado';
+  if(tipo === 'cdi') return 'CDI+' + taxaInput.toLocaleString('pt-BR');
+  if(tipo === 'ipca') return 'IPCA+' + taxaInput.toLocaleString('pt-BR');
+  return '';
+}
+
+document.getElementById('btn-add').addEventListener('click', () => {
+  const nome = document.getElementById('in-nome').value.trim();
+  const classe = document.getElementById('in-classe').value;
+  const emissor = document.getElementById('in-emissor').value.trim();
+  const tipo = document.getElementById('in-tipo').value;
+  const taxaInput = parseFloat(document.getElementById('in-taxa').value);
+  const fluxo = document.getElementById('in-fluxo').value;
+  const vencimento = document.getElementById('in-vencimento').value;
+  const valor = parseFloat(document.getElementById('in-valor').value);
+  const isento = document.getElementById('in-isento').checked;
+
+  if(!nome || !valor || isNaN(taxaInput)){
+    alert('Preencha ao menos nome do ativo, taxa e valor sugerido.');
+    return;
+  }
+
+  carteira.push({ nome, classe, emissor, tipo, taxaInput, fluxo, vencimento, valor, isento });
+
+  ['in-nome','in-emissor','in-taxa','in-valor','in-vencimento'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('in-isento').checked = false;
+  document.getElementById('in-nome').focus();
+
+  salvarPropostas();
+  render();
+});
+
+document.getElementById('horizonTabs').addEventListener('click', e => {
+  if(!e.target.classList.contains('horizon-tab')) return;
+  document.querySelectorAll('.horizon-tab').forEach(t => t.classList.remove('active'));
+  e.target.classList.add('active');
+  horizonteAnos = parseInt(e.target.dataset.anos);
+  salvarPropostas();
+  render();
+});
+
+function renderAllocBlock(containerId, groups, total){
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  if(!total){ el.innerHTML = '<div class="empty-hint">Adicione ativos para ver a alocação.</div>'; return; }
+  Object.entries(groups).forEach(([nome, valor]) => {
+    const pct = valor / total;
+    const row = document.createElement('div');
+    row.className = 'alloc-row';
+    row.innerHTML = `
+      <div class="alloc-row-top"><span class="name">${nome}</span><span class="pct">${fmtPct(pct)}</span></div>
+      <div class="alloc-track"><div class="alloc-fill" style="width:${(pct*100)}%"></div></div>
+    `;
+    el.appendChild(row);
+  });
+}
+
+function gerarChartSVG(seriesCarteira, seriesCDI, meses){
+  const W = 700, H = 260, padL = 46, padR = 10, padT = 14, padB = 26;
+  const allVals = [...seriesCarteira, ...seriesCDI];
+  const minV = Math.min(...allVals), maxV = Math.max(...allVals);
+  const range = (maxV - minV) || 1;
+
+  const x = i => padL + (i / meses) * (W - padL - padR);
+  const y = v => padT + (1 - (v - minV) / range) * (H - padT - padB);
+
+  function pathFor(series){
+    return series.map((v, i) => (i === 0 ? 'M' : 'L') + x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ');
+  }
+
+  // Y axis labels (4 gridlines)
+  let gridLines = '';
+  for(let g = 0; g <= 3; g++){
+    const val = minV + (range * g / 3);
+    const yy = y(val);
+    gridLines += `<line x1="${padL}" y1="${yy}" x2="${W-padR}" y2="${yy}" stroke="#E1E6E1" stroke-width="1"/>`;
+    gridLines += `<text x="${padL-8}" y="${yy+4}" text-anchor="end" font-size="10" font-family="IBM Plex Mono" fill="#8A9389">${Math.round(val/1000)}k</text>`;
+  }
+
+  // X axis labels (per year)
+  let xLabels = '';
+  const anos = meses/12;
+  for(let a = 0; a <= anos; a++){
+    const xx = x(a*12);
+    xLabels += `<text x="${xx}" y="${H-8}" text-anchor="middle" font-size="10" font-family="IBM Plex Mono" fill="#8A9389">${a === 0 ? 'Hoje' : a + 'A'}</text>`;
+  }
+
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto;" xmlns="http://www.w3.org/2000/svg">
+    ${gridLines}
+    ${xLabels}
+    <path d="${pathFor(seriesCDI)}" fill="none" stroke="#A9752F" stroke-width="2.5"/>
+    <path d="${pathFor(seriesCarteira)}" fill="none" stroke="#1B5E42" stroke-width="2.5"/>
+  </svg>`;
+}
+
+function render(){
+  const cdiAssumido = parseFloat(document.getElementById('cdiAssumido').value) || 0;
+  const ipcaAssumido = parseFloat(document.getElementById('ipcaAssumido').value) || 0;
+  const perfil = document.getElementById('perfilCarteira').value;
+  document.getElementById('statPerfil').textContent = perfil;
+
+  const prazoMeses = horizonteAnos * 12;
+  const dias = Math.round(prazoMeses * 30);
+  document.getElementById('resumoHorizonte').textContent = horizonteAnos + (horizonteAnos === 1 ? ' ano' : ' anos');
+
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML = '';
+  document.getElementById('empty-state').style.display = carteira.length ? 'none' : 'block';
+
+  let totalInvestido = 0, totalBruto = 0, totalIR = 0, totalLiquido = 0;
+  let totalRendaMes = 0, totalRendaAno = 0;
+  let somaTaxaPonderada = 0;
+  const classes = {}, estrategias = {};
+
+  carteira.forEach((ativo, i) => {
+    const taxaEq = taxaEquivalente(ativo, cdiAssumido, ipcaAssumido);
+    const brutoFinal = ativo.valor * Math.pow(1 + taxaEq, prazoMeses/12);
+    const rendimentoBruto = brutoFinal - ativo.valor;
+    const aliquota = ativo.isento ? 0 : irAliquota(dias);
+    const ir = rendimentoBruto * aliquota;
+    const liquidoFinal = ativo.valor + rendimentoBruto - ir;
+    const taxaMensalEq = Math.pow(1 + taxaEq, 1/12) - 1;
+
+    totalInvestido += ativo.valor;
+    totalBruto += brutoFinal;
+    totalIR += ir;
+    totalLiquido += liquidoFinal;
+    totalRendaMes += ativo.valor * taxaMensalEq;
+    totalRendaAno += ativo.valor * taxaEq;
+    somaTaxaPonderada += ativo.valor * taxaEq;
+
+    classes[ativo.classe] = (classes[ativo.classe] || 0) + ativo.valor;
+    const estLabel = estrategiaLabel(ativo.tipo, ativo.taxaInput);
+    estrategias[estLabel] = (estrategias[estLabel] || 0) + ativo.valor;
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="ativo-nome">${ativo.nome}</span>${ativo.emissor ? '<span class="ativo-sub">' + ativo.emissor + '</span>' : ''}</td>
+      <td>${ativo.classe}</td>
+      <td>${estLabel}</td>
+      <td>${ativo.tipo === 'pre' ? ativo.taxaInput.toLocaleString('pt-BR') + '% a.a.' : estLabel}</td>
+      <td>${fmtPct(taxaEq)}</td>
+      <td>${fmtBRL(ativo.valor)}</td>
+      <td><button class="remove-btn" data-i="${i}">remover</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  tbody.querySelectorAll('.remove-btn').forEach(btn => {
+    btn.addEventListener('click', e => {
+      carteira.splice(parseInt(e.target.dataset.i), 1);
+      salvarPropostas();
+      render();
+    });
+  });
+
+  // Stats
+  document.getElementById('statVolume').textContent = fmtBRL(totalInvestido);
+  document.getElementById('statRent').textContent = totalInvestido > 0 ? fmtPct(somaTaxaPonderada/totalInvestido) + ' a.a.' : '—';
+  document.getElementById('statRendaMensal').textContent = fmtBRL(totalRendaMes);
+
+  // Allocations
+  renderAllocBlock('allocClasse', classes, totalInvestido);
+  renderAllocBlock('allocEstrategia', estrategias, totalInvestido);
+
+  // Resumo financeiro
+  document.getElementById('kvInvestido').textContent = fmtBRL(totalInvestido);
+  document.getElementById('kvBruto').textContent = fmtBRL(totalBruto);
+  document.getElementById('kvIR').textContent = fmtBRL(totalIR);
+  document.getElementById('kvLiquido').textContent = fmtBRL(totalLiquido);
+  document.getElementById('kvRendaMes').textContent = fmtBRL(totalRendaMes);
+  document.getElementById('kvRendaAno').textContent = fmtBRL(totalRendaAno);
+
+  // Chart: monthly series for carteira (sum of each asset compounding) vs CDI-only benchmark
+  const chartWrap = document.getElementById('chartWrap');
+  if(totalInvestido > 0){
+    const seriesCarteira = [], seriesCDI = [];
+    for(let m = 0; m <= prazoMeses; m++){
+      let somaCarteira = 0;
+      carteira.forEach(ativo => {
+        const taxaEq = taxaEquivalente(ativo, cdiAssumido, ipcaAssumido);
+        somaCarteira += ativo.valor * Math.pow(1 + taxaEq, m/12);
+      });
+      seriesCarteira.push(somaCarteira);
+      seriesCDI.push(totalInvestido * Math.pow(1 + cdiAssumido/100, m/12));
+    }
+    chartWrap.innerHTML = gerarChartSVG(seriesCarteira, seriesCDI, prazoMeses);
+  } else {
+    chartWrap.innerHTML = '<div class="empty-hint">Adicione ativos para ver a projeção.</div>';
+  }
+}
+
+function persistirCabecalho(){
+  const p = propostas[activeId];
+  p.nomeProposta = document.getElementById('nomeProposta').value.trim() || 'Nova Proposta';
+  p.clientName = document.getElementById('clientName').value.trim();
+  p.perfil = document.getElementById('perfilCarteira').value;
+  p.cdiAssumido = parseFloat(document.getElementById('cdiAssumido').value) || 0;
+  p.ipcaAssumido = parseFloat(document.getElementById('ipcaAssumido').value) || 0;
+  salvarPropostas();
+}
+
+['clientName','nomeProposta','perfilCarteira','cdiAssumido','ipcaAssumido'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => { persistirCabecalho(); render(); });
+  document.getElementById(id).addEventListener('change', () => { persistirCabecalho(); render(); });
+});
+
+// ---------- INIT ----------
+renderSeletorPropostas();
+carregarCamposDaProposta();
+render();
+</script>
+</body>
+</html>
